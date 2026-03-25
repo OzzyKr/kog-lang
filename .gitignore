@@ -1,0 +1,24 @@
+# Build
+cmake-build-*/
+build/
+out/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Compiled
+*.o
+*.a
+*.so
+*.dylib
+
+# Debug
+tokens.txt
+
+# OS
+.DS_Store
+Thumbs.db

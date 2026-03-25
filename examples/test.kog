@@ -1,0 +1,294 @@
+// kog test suite
+
+var passed = 0;
+var failed = 0;
+
+function expect(label, actual, expected) {
+    if (actual == expected) {
+        print "[PASS] " + label;
+        passed = passed + 1;
+    } else {
+        print "[FAIL] " + label;
+        failed = failed + 1;
+    }
+}
+
+// arithmetic
+expect("1 + 2", 1 + 2, 3);
+expect("10 - 3", 10 - 3, 7);
+expect("4 * 5", 4 * 5, 20);
+expect("20 / 4", 20 / 4, 5);
+expect("precedence", 2 + 3 * 4, 14);
+expect("grouping", (2 + 3) * 4, 20);
+expect("unary minus", -5, 0 - 5);
+
+// variables
+var x = 10;
+expect("var init", x, 10);
+x = 42;
+expect("var reassign", x, 42);
+
+// strings
+expect("concat", "foo" + "bar", "foobar");
+
+// comparisons
+expect("5 > 3", 5 > 3, true);
+expect("5 == 5", 5 == 5, true);
+expect("5 != 3", 5 != 3, true);
+expect("nil == nil", nil == nil, true);
+expect("true == false", true == false, false);
+
+// logic
+expect("true and false", true and false, false);
+expect("false or true", false or true, true);
+expect("!true", !true, false);
+expect("!nil", !nil, true);
+
+// if/else
+var r = 0;
+if (true) r = 1;
+expect("if true", r, 1);
+if (false) r = 0; else r = 2;
+expect("if else", r, 2);
+
+// while
+var sum = 0;
+var i = 1;
+while (i <= 10) {
+    sum = sum + i;
+    i = i + 1;
+}
+expect("while sum 1..10", sum, 55);
+
+// for
+var forSum = 0;
+for (var j = 1; j <= 100; j = j + 1) {
+    forSum = forSum + j;
+}
+expect("for sum 1..100", forSum, 5050);
+
+// functions
+function add(a, b) { return a + b; }
+expect("function call", add(3, 4), 7);
+
+function earlyReturn(n) {
+    if (n > 0) return "positive";
+    return "nope";
+}
+expect("early return", earlyReturn(5), "positive");
+expect("early return 2", earlyReturn(-1), "nope");
+
+// recursion
+function fib(n) {
+    if (n <= 1) return n;
+    return fib(n - 1) + fib(n - 2);
+}
+expect("fib(10)", fib(10), 55);
+
+function factorial(n) {
+    if (n <= 1) return 1;
+    return n * factorial(n - 1);
+}
+expect("factorial(5)", factorial(5), 120);
+
+// closures
+function makeCounter() {
+    var count = 0;
+    function increment() {
+        count = count + 1;
+        return count;
+    }
+    return increment;
+}
+
+var counter = makeCounter();
+expect("closure 1", counter(), 1);
+expect("closure 2", counter(), 2);
+expect("closure 3", counter(), 3);
+
+var counter2 = makeCounter();
+expect("separate closure", counter2(), 1);
+expect("original still works", counter(), 4);
+
+function makeAdder(n) {
+    function adder(x) { return n + x; }
+    return adder;
+}
+var add5 = makeAdder(5);
+expect("adder(5)(3)", add5(3), 8);
+
+// scoping
+var outer = "outer";
+{
+    var outer = "shadowed";
+    expect("shadow inner", outer, "shadowed");
+}
+expect("shadow restored", outer, "outer");
+
+// classes
+class Pair {
+    set(a, b) {
+        this.first = a;
+        this.second = b;
+    }
+    sum() {
+        return this.first + this.second;
+    }
+}
+var p = Pair();
+p.set(10, 20);
+expect("field via method", p.first, 10);
+expect("method uses fields", p.sum(), 30);
+
+// fields
+class Box {}
+var b = Box();
+b.value = 42;
+expect("set field", b.value, 42);
+b.value = 99;
+expect("update field", b.value, 99);
+
+// this
+class Person {
+    setName(name) { this.name = name; }
+    getName() { return this.name; }
+}
+var alice = Person();
+alice.setName("Alice");
+var bob = Person();
+bob.setName("Bob");
+expect("this alice", alice.getName(), "Alice");
+expect("this bob", bob.getName(), "Bob");
+
+// constructors
+class Point {
+    construct(x, y) {
+        this.x = x;
+        this.y = y;
+    }
+}
+var pt = Point(3, 4);
+expect("constructor x", pt.x, 3);
+expect("constructor y", pt.y, 4);
+
+// bound methods
+class Speaker {
+    construct(msg) { this.msg = msg; }
+    speak() { return this.msg; }
+}
+var sp = Speaker("hi");
+var fn = sp.speak;
+expect("bound method", fn(), "hi");
+
+// inheritance
+class Animal {
+    speak() { return "..."; }
+    type() { return "animal"; }
+}
+class Dog extends Animal {
+    speak() { return "woof"; }
+}
+var dog = Dog();
+expect("override", dog.speak(), "woof");
+expect("inherited", dog.type(), "animal");
+
+// deep inheritance
+class A { shared() { return "from A"; } }
+class B extends A {}
+class C extends B {}
+var c = C();
+expect("deep inherited", c.shared(), "from A");
+
+// super
+class Base {
+    greet() { return "base"; }
+}
+class Derived extends Base {
+    greet() { return super.greet() + " derived"; }
+}
+expect("super call", Derived().greet(), "base derived");
+
+// super chain
+class L1 { value() { return "L1"; } }
+class L2 extends L1 { value() { return super.value() + " L2"; } }
+class L3 extends L2 { value() { return super.value() + " L3"; } }
+expect("super chain", L3().value(), "L1 L2 L3");
+
+// super with this
+class Parent {
+    identify() { return this.name; }
+}
+class Child extends Parent {
+    construct(name) { this.name = name; }
+    whoAmI() { return super.identify(); }
+}
+expect("super uses this", Child("kiddo").whoAmI(), "kiddo");
+
+// linked list
+class Node {
+    construct(val, next) {
+        this.val = val;
+        this.next = next;
+    }
+}
+
+function listSum(node) {
+    var total = 0;
+    var cur = node;
+    while (cur != nil) {
+        total = total + cur.val;
+        cur = cur.next;
+    }
+    return total;
+}
+
+var list = Node(1, Node(2, Node(3, Node(4, Node(5, nil)))));
+expect("linked list sum", listSum(list), 15);
+
+// fibonacci closure
+function makeFibber() {
+    var a = 0;
+    var b = 1;
+    function next() {
+        var result = a;
+        var temp = a + b;
+        a = b;
+        b = temp;
+        return result;
+    }
+    return next;
+}
+var fibber = makeFibber();
+expect("fib seq 0", fibber(), 0);
+expect("fib seq 1", fibber(), 1);
+expect("fib seq 2", fibber(), 1);
+expect("fib seq 3", fibber(), 2);
+expect("fib seq 4", fibber(), 3);
+expect("fib seq 5", fibber(), 5);
+
+// class storing functions
+class Holder {
+    construct(fn) { this.fn = fn; }
+    run(arg) { return this.fn(arg); }
+}
+function double(n) { return n * 2; }
+var h = Holder(double);
+expect("stored func", h.run(5), 10);
+
+// polymorphism
+class Shape { area() { return 0; } }
+class Square extends Shape {
+    construct(side) { this.side = side; }
+    area() { return this.side * this.side; }
+}
+expect("square area", Square(5).area(), 25);
+
+// native functions
+expect("clock works", clock() > 0, true);
+expect("floor(3.7)", floor(3.7), 3);
+expect("floor(-1.5)", floor(-1.5), -2);
+
+// results
+print "";
+print "passed: " + passed;
+print "failed: " + failed;
